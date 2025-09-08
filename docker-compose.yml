@@ -1,0 +1,67 @@
+version: "3.9"
+
+services:
+
+  db:
+      image: mysql:8.4  # Uses the official MySQL 8.4 image from Docker Hub
+      container_name: mysql_db  # Gives your container a specific name
+      restart: unless-stopped  # Automatically restart the container unless manually stopped
+      environment:
+       # These environment variables are mandatory for setting up the database.
+        MYSQL_DATABASE: techwithtim  # Name of the default database to create
+        MYSQL_USER: user          # Name of a non-root user to create
+        MYSQL_PASSWORD: mypass123  # Password for the non-root user
+        MYSQL_ROOT_PASSWORD: mypass123  # Password for the root user
+        MYSQL_TCP_PORT: 3306 # manually setting port 
+      ports:
+        # Maps port 3306 on your local machine to port 3306 in the container.
+        # This allows you to connect to the MySQL server from your host machine using localhost:3306.
+        - "3308:3306"
+      volumes:
+      # Creates a persistent named volume to store the database data.
+      # This is CRITICAL. Without this, all your data would be lost when the container is removed.
+        - mysql_db_data:/var/lib/mysql
+
+
+
+  backend:
+    build: ./backend
+    container_name: backend
+    volumes:
+      - ./backend:/app
+    ports:
+      - "8000:8000"
+    expose:
+      - "8000"
+    depends_on:
+      - db
+    environment:
+      - DATABASE_HOST=db
+      - DATABASE_NAME=techwithtim
+      - DATABASE_USER=user
+      - DATABASE_PASSWORD=mypass123
+      - DATABASE_PORT=3306
+
+  frontend:
+    build: ./frontend
+    container_name: frontend
+    ports:
+      - "3000:3000"
+    depends_on:
+      - backend
+
+  nginx:
+    image: nginx:alpine
+    container_name: nginx
+    volumes:
+      - ./nginx/nginx.conf:/etc/nginx/conf.d/default.conf:ro
+    ports:
+      - "80:80"
+    depends_on:
+      - backend
+      - frontend
+
+volumes:
+  mysql_db_data:
+  static_volume:
+  media_volume:
